@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Gastos</title>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+    }
+
+    body{
+      font-family: Arial, sans-serif;
+      background:#eef2f6;
+      color:#172033;
+      padding:15px;
+    }
+
+    .app{
+      max-width:1100px;
+      margin:auto;
+    }
+
+    header{
+      background:linear-gradient(135deg,#062b45,#0b5c7d);
+      color:white;
+      padding:25px;
+      border-radius:18px;
+      margin-bottom:20px;
+    }
+
+    header h1{
+      font-size:28px;
+      margin-bottom:8px;
+    }
+
+    header p{
+      color:#d8edf7;
+    }
+
+    .resumo{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:15px;
+      margin-bottom:20px;
+    }
+
+    .box{
+      background:white;
+      padding:18px;
+      border-radius:16px;
+      box-shadow:0 8px 20px rgba(0,0,0,0.06);
+    }
+
+    .box span{
+      display:block;
+      font-size:14px;
+      color:#667085;
+      margin-bottom:8px;
+    }
+
+    .box strong{
+      font-size:23px;
+    }
+
+    .saldo-positivo{
+      color:#087443;
+    }
+
+    .saldo-negativo{
+      color:#b42318;
+    }
+
+    .formulario{
+      background:white;
+      padding:20px;
+      border-radius:18px;
+      box-shadow:0 8px 20px rgba(0,0,0,0.06);
+      margin-bottom:20px;
+    }
+
+    .formulario h2{
+      margin-bottom:16px;
+      color:#062b45;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:12px;
+    }
+
+    label{
+      display:block;
+      margin-bottom:5px;
+      font-size:13px;
+      color:#475467;
+    }
+
+    input,
+    select{
+      width:100%;
+      padding:12px;
+      border:1px solid #d0d5dd;
+      border-radius:10px;
+      font-size:15px;
+      background:white;
+    }
+
+    button{
+      border:none;
+      border-radius:10px;
+      padding:12px;
+      font-size:14px;
+      font-weight:bold;
+      cursor:pointer;
+    }
+
+    .btn-principal{
+      width:100%;
+      margin-top:16px;
+      background:#062b45;
+      color:white;
+    }
+
+    .btn-quitar{
+      width:100%;
+      margin-top:12px;
+      background:#087443;
+      color:white;
+    }
+
+    .btn-excluir{
+      width:100%;
+      margin-top:8px;
+      background:#b42318;
+      color:white;
+    }
+
+    .filtros{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:20px;
+    }
+
+    .filtros button{
+      background:white;
+      color:#062b45;
+      border:1px solid #d0d5dd;
+    }
+
+    .lista{
+      display:grid;
+      gap:15px;
+    }
+
+    .card{
+      background:white;
+      border-radius:16px;
+      padding:18px;
+      box-shadow:0 8px 20px rgba(0,0,0,0.06);
+      border-left:6px solid #0b5c7d;
+    }
+
+    .quitado-card{
+      border-left-color:#087443;
+      opacity:0.92;
+    }
+
+    .card-topo{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:14px;
+      flex-wrap:wrap;
+    }
+
+    .card h3{
+      color:#062b45;
+      margin-bottom:4px;
+    }
+
+    .categoria{
+      background:#e7f3f8;
+      color:#0b5c7d;
+      padding:5px 10px;
+      border-radius:999px;
+      font-size:13px;
+      font-weight:bold;
+      height:fit-content;
+    }
+
+    .info{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+      gap:10px;
+      margin-top:10px;
+    }
+
+    .info p{
+      background:#f8fafc;
+      padding:10px;
+      border-radius:10px;
+      font-size:14px;
+    }
+
+    .status{
+      margin-top:14px;
+      padding:10px;
+      border-radius:10px;
+      font-weight:bold;
+      text-align:center;
+    }
+
+    .pendente{
+      background:#fff1f0;
+      color:#b42318;
+    }
+
+    .quitado{
+      background:#ecfdf3;
+      color:#087443;
+    }
+
+    .vazio{
+      background:white;
+      padding:30px;
+      border-radius:16px;
+      text-align:center;
+      color:#667085;
+    }
+
+    @media (max-width:768px){
+
+      body{
+        padding:10px;
+      }
+
+      header{
+        padding:20px;
+        border-radius:14px;
+      }
+
+      header h1{
+        font-size:22px;
+      }
+
+      .grid,
+      .resumo,
+      .info{
+        grid-template-columns:1fr;
+      }
+
+      .card-topo{
+        flex-direction:column;
+        align-items:flex-start;
+      }
+
+      .formulario,
+      .card,
+      .box{
+        padding:15px;
+        border-radius:14px;
+      }
+
+      input,
+      select,
+      button{
+        font-size:16px;
+      }
+
+      .box strong{
+        font-size:21px;
+      }
+    }
+
+  </style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <header>
+    <h1>Controle de Gastos</h1>
+    <p>Controle compartilhado entre Ricardo e Angela</p>
+  </header>
+
+  <section class="resumo">
+
+    <div class="box">
+      <span>Total de despesas</span>
+      <strong id="totalDespesas">R$ 0,00</strong>
+    </div>
+
+    <div class="box">
+      <span>Ricardo tem a receber</span>
+      <strong id="ricardoReceber">R$ 0,00</strong>
+    </div>
+
+    <div class="box">
+      <span>Angela tem a receber</span>
+      <strong id="angelaReceber">R$ 0,00</strong>
+    </div>
+
+    <div class="box">
+      <span>Saldo final</span>
+      <strong id="saldoFinal">R$ 0,00</strong>
+    </div>
+
+  </section>
+
+  <section class="formulario">
+
+    <h2>Nova despesa</h2>
+
+    <div class="grid">
+
+      <div>
+        <label>Data</label>
+        <input type="date" id="data">
+      </div>
+
+      <div>
+        <label>Descrição</label>
+        <input type="text" id="descricao" placeholder="Ex: Confiança, Claro, CPFL">
+      </div>
+
+      <div>
+        <label>Categoria</label>
+
+        <select id="categoria">
+          <option>Mercado</option>
+          <option>Internet</option>
+          <option>Aluguel</option>
+          <option>Cartão de crédito</option>
+          <option>Energia</option>
+          <option>Água</option>
+          <option>Farmácia</option>
+          <option>Restaurante</option>
+          <option>Outros</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Valor total</label>
+        <input type="number" id="valor" step="0.01" placeholder="0.00">
+      </div>
+
+      <div>
+        <label>Quem pagou?</label>
+
+        <select id="pagoPor">
+          <option value="Ricardo">Ricardo</option>
+          <option value="Angela">Angela</option>
+        </select>
+      </div>
+
+    </div>
+
+    <button class="btn-principal" onclick="salvarDespesa()">
+      Salvar despesa
+    </button>
+
+  </section>
+
+  <div class="filtros">
+    <button onclick="alterarFiltro('todos')">Todos</button>
+    <button onclick="alterarFiltro('pendentes')">Pendentes</button>
+    <button onclick="alterarFiltro('quitados')">Quitados</button>
+  </div>
+
+  <section id="lista" class="lista"></section>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  onSnapshot,
+  updateDoc,
+  deleteDoc,
+  doc,
+  query,
+  orderBy
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDckKaVj737MxtRnSwtXYzWY1VOpSMOOfs",
+  authDomain: "controle-gastos-casal-6eaa2.firebaseapp.com",
+  projectId: "controle-gastos-casal-6eaa2",
+  storageBucket: "controle-gastos-casal-6eaa2.firebasestorage.app",
+  messagingSenderId: "77158238630",
+  appId: "1:77158238630:web:9477a79c724dd4e28d6767"
+};
+
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+let despesas = [];
+let filtroAtual = "todos";
+
+document.getElementById("data").valueAsDate = new Date();
+
+
+function formatarMoeda(valor){
+
+  return valor.toLocaleString("pt-BR",{
+    style:"currency",
+    currency:"BRL"
+  });
+
+}
+
+
+window.salvarDespesa = async function(){
+
+  const data = document.getElementById("data").value;
+
+  const descricao =
+    document.getElementById("descricao").value.trim();
+
+  const categoria =
+    document.getElementById("categoria").value;
+
+  const valor =
+    Number(document.getElementById("valor").value);
+
+  const pagoPor =
+    document.getElementById("pagoPor").value;
+
+  if(!data || !descricao || !valor || valor <= 0){
+
+    alert("Preencha todos os campos corretamente.");
+    return;
+
+  }
+
+  const deveQuem =
+    pagoPor === "Ricardo"
+      ? "Angela"
+      : "Ricardo";
+
+  await addDoc(collection(db,"despesas_casal"),{
+
+    data,
+    descricao,
+    categoria,
+    valor,
+    pagoPor,
+    deveQuem,
+
+    valorRateio: valor / 2,
+
+    quitado:false,
+
+    dataQuitacao:null,
+
+    criadoEm:new Date().toISOString()
+
+  });
+
+
+  // RESET DOS CAMPOS
+
+  document.getElementById("descricao").value = "";
+
+  document.getElementById("valor").value = "";
+
+  document.getElementById("categoria").value = "Mercado";
+
+  document.getElementById("pagoPor").value = "Ricardo";
+
+  document.getElementById("data").valueAsDate = new Date();
+
+};
+
+
+window.quitarDespesa = async function(id){
+
+  await updateDoc(doc(db,"despesas_casal",id),{
+
+    quitado:true,
+
+    dataQuitacao:
+      new Date().toISOString().slice(0,10)
+
+  });
+
+};
+
+
+window.excluirDespesa = async function(id){
+
+  const confirmar =
+    confirm("Deseja excluir esta despesa?");
+
+  if(!confirmar) return;
+
+  await deleteDoc(doc(db,"despesas_casal",id));
+
+};
+
+
+window.alterarFiltro = function(filtro){
+
+  filtroAtual = filtro;
+
+  renderizar();
+
+};
+
+
+function atualizarResumo(){
+
+  const total = despesas.reduce((soma,item)=>{
+
+    return soma + item.valor;
+
+  },0);
+
+
+  const ricardoReceber = despesas
+    .filter(item=>
+
+      !item.quitado &&
+      item.pagoPor === "Ricardo"
+
+    )
+    .reduce((soma,item)=>{
+
+      return soma + item.valorRateio;
+
+    },0);
+
+
+  const angelaReceber = despesas
+    .filter(item=>
+
+      !item.quitado &&
+      item.pagoPor === "Angela"
+
+    )
+    .reduce((soma,item)=>{
+
+      return soma + item.valorRateio;
+
+    },0);
+
+
+  const saldo = ricardoReceber - angelaReceber;
+
+
+  document.getElementById("totalDespesas")
+    .textContent = formatarMoeda(total);
+
+
+  document.getElementById("ricardoReceber")
+    .textContent = formatarMoeda(ricardoReceber);
+
+
+  document.getElementById("angelaReceber")
+    .textContent = formatarMoeda(angelaReceber);
+
+
+  const saldoEl =
+    document.getElementById("saldoFinal");
+
+
+  if(saldo > 0){
+
+    saldoEl.textContent =
+      `Angela deve ${formatarMoeda(saldo)} ao Ricardo`;
+
+    saldoEl.className = "saldo-positivo";
+
+  }
+
+  else if(saldo < 0){
+
+    saldoEl.textContent =
+      `Ricardo deve ${formatarMoeda(Math.abs(saldo))} à Angela`;
+
+    saldoEl.className = "saldo-negativo";
+
+  }
+
+  else{
+
+    saldoEl.textContent = "Tudo quitado";
+
+    saldoEl.className = "saldo-positivo";
+
+  }
+
+}
+
+
+function renderizar(){
+
+  atualizarResumo();
+
+  const lista =
+    document.getElementById("lista");
+
+  let dados = [...despesas];
+
+
+  if(filtroAtual === "pendentes"){
+
+    dados = dados.filter(item=>!item.quitado);
+
+  }
+
+
+  if(filtroAtual === "quitados"){
+
+    dados = dados.filter(item=>item.quitado);
+
+  }
+
+
+  if(dados.length === 0){
+
+    lista.innerHTML = `
+      <div class="vazio">
+        Nenhuma despesa encontrada.
+      </div>
+    `;
+
+    return;
+
+  }
+
+
+  lista.innerHTML = dados.map(item => `
+
+    <div class="card ${item.quitado ? "quitado-card" : ""}">
+
+      <div class="card-topo">
+
+        <div>
+
+          <h3>${item.descricao}</h3>
+
+          <small>${item.data}</small>
+
+        </div>
+
+        <span class="categoria">
+          ${item.categoria}
+        </span>
+
+      </div>
+
+
+      <div class="info">
+
+        <p>
+          <strong>Valor total:</strong><br>
+          ${formatarMoeda(item.valor)}
+        </p>
+
+        <p>
+          <strong>Pago por:</strong><br>
+          ${item.pagoPor}
+        </p>
+
+        <p>
+          <strong>${item.deveQuem} deve:</strong><br>
+          ${formatarMoeda(item.valorRateio)}
+        </p>
+
+        <p>
+          <strong>Rateio:</strong><br>
+          50% para cada
+        </p>
+
+      </div>
+
+
+      <div class="status ${item.quitado ? "quitado" : "pendente"}">
+
+        ${
+          item.quitado
+
+          ? `Quitado em ${item.dataQuitacao}`
+
+          : `${item.deveQuem} ainda precisa repassar ${formatarMoeda(item.valorRateio)}`
+
+        }
+
+      </div>
+
+
+      ${
+        item.quitado
+
+        ? ""
+
+        : `
+          <button
+            class="btn-quitar"
+            onclick="quitarDespesa('${item.id}')">
+
+            Marcar como quitado
+
+          </button>
+        `
+      }
+
+
+      <button
+        class="btn-excluir"
+        onclick="excluirDespesa('${item.id}')">
+
+        Excluir
+
+      </button>
+
+    </div>
+
+  `).join("");
+
+}
+
+
+const q = query(
+
+  collection(db,"despesas_casal"),
+
+  orderBy("data","desc")
+
+);
+
+
+onSnapshot(q,(snapshot)=>{
+
+  despesas = snapshot.docs.map(docItem => ({
+
+    id:docItem.id,
+
+    ...docItem.data()
+
+  }));
+
+  renderizar();
+
+});
+
+</script>
+
+</body>
+</html>
