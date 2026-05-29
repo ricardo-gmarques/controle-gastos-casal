@@ -489,6 +489,19 @@ window.salvarDespesa = async function(){
 
 window.quitarDespesa = async function(id){
 
+  const despesa = despesas.find(item => item.id === id);
+
+  const confirmar = confirm(
+    `Confirmar quitação?\n\n` +
+    `Descrição: ${despesa.descricao}\n` +
+    `Valor devido: ${formatarMoeda(despesa.valorRateio)}\n` +
+    `Pagador original: ${despesa.pagoPor}`
+  );
+
+  if(!confirmar){
+    return;
+  }
+
   await updateDoc(doc(db,"despesas_casal",id),{
 
     quitado:true,
