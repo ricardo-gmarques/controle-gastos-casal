@@ -360,6 +360,24 @@
         </select>
       </div>
 
+<div>
+  <label>Tipo de divisão</label>
+  <select id="tipoDivisao">
+    <option value="50">50/50</option>
+    <option value="custom">Personalizado</option>
+  </select>
+</div>
+
+<div id="customDiv" style="display:none;">
+  <label>Ricardo paga</label>
+  <input type="number" id="valorRicardo" step="0.01">
+
+  <label>Angela paga</label>
+  <input type="number" id="valorAngela" step="0.01">
+</div>
+
+
+
     </div>
 
     <button class="btn-principal" onclick="salvarDespesa()">
@@ -413,6 +431,11 @@ let filtroAtual = "todos";
 
 document.getElementById("data").valueAsDate = new Date();
 
+document.getElementById("tipoDivisao").addEventListener("change", (e) => {
+  document.getElementById("customDiv").style.display =
+    e.target.value === "custom" ? "block" : "none";
+});
+
 
 function formatarMoeda(valor){
 
@@ -427,92 +450,76 @@ function formatarMoeda(valor){
 window.salvarDespesa = async function(){
 
   const data = document.getElementById("data").value;
-
-  const descricao =
-    document.getElementById("descricao").value.trim();
-
-  const categoria =
-    document.getElementById("categoria").value;
-
-  const valor =
-    Number(document.getElementById("valor").value);
-
-  const pagoPor =
-    document.getElementById("pagoPor").value;
+  const descricao = document.getElementById("descricao").value.trim();
+  const categoria = document.getElementById("categoria").value;
+  const valor = Number(document.getElementById("valor").value);
+  const pagoPor = document.getElementById("pagoPor").value;
+  const tipo = document.getElementById("tipoDivisao").value; // 👈 PRIMEIRO
 
   if(!data || !descricao || !valor || valor <= 0){
-
     alert("Preencha todos os campos corretamente.");
     return;
-
   }
 
-  const deveQuem =
-    pagoPor === "Ricardo"
-      ? "Angela"
-      : "Ricardo";
-
-  await addDoc(collection(db,"despesas_casal"),{
-
+  let dados = {
     data,
     descricao,
     categoria,
     valor,
     pagoPor,
-    deveQuem,
-
-    valorRateio: valor / 2,
-
     quitado:false,
-
     dataQuitacao:null,
+    criadoEm:new Date().toISOString(),
+    tipoDivisao: tipo
+  };
 
-    criadoEm:new Date().toISOString()
+  if(tipo === "custom"){
 
-  });
+    const r = Number(document.getElementById("valorRicardo").value || 0);
+    const a = Number(document.getElementById("valorAngela").value || 0);
 
+    if(r + a !== valor){
+      alert("A soma precisa bater com o total");
+      return;
+    }
 
-  // RESET DOS CAMPOS
+    dados.rateio = {
+      Ricardo: r,
+      Angela: a
+    };
+
+  } else {
+
+    dados.rateio = {
+      Ricardo: valor / 2,
+      Angela: valor / 2
+    };
+  }
+
+  await addDoc(collection(db,"despesas_casal"),dados);
 
   document.getElementById("descricao").value = "";
-
   document.getElementById("valor").value = "";
-
-  document.getElementById("categoria").value = "Mercado";
-
-  document.getElementById("pagoPor").value = "Ricardo";
-
   document.getElementById("data").valueAsDate = new Date();
-
 };
-
 
 window.quitarDespesa = async function(id){
 
-  const despesa = despesas.find(item => item.id === id);
+  const ref = doc(db, "despesas_casal", id);
 
-  const confirmar = confirm(
-    `Confirmar quitação?\n\n` +
-    `Descrição: ${despesa.descricao}\n` +
-    `Valor devido: ${formatarMoeda(despesa.valorRateio)}\n` +
-    `Pagador original: ${despesa.pagoPor}`
-  );
-
-  if(!confirmar){
-    return;
-  }
-
-  await updateDoc(doc(db,"despesas_casal",id),{
-
-    quitado:true,
-
-    dataQuitacao:
-      new Date().toISOString().slice(0,10)
-
+  await updateDoc(ref, {
+    quitado: true,
+    dataQuitacao: new Date().toISOString().slice(0,10)
   });
 
+  // força atualização visual imediata (evita sensação de "não fez nada")
+  const item = despesas.find(d => d.id === id);
+  if (item) {
+    item.quitado = true;
+    item.dataQuitacao = new Date().toISOString().slice(0,10);
+    renderizar();
+  }
 };
-
 
 window.excluirDespesa = async function(id){
 
@@ -537,88 +544,53 @@ window.alterarFiltro = function(filtro){
 
 function atualizarResumo(){
 
-  const total = despesas.reduce((soma,item)=>{
+  let total = 0;
+  let saldoRicardo = 0;
+  let saldoAngela = 0;
 
-    return soma + item.valor;
+ despesas.forEach(item => {
 
-  },0);
+  const r = item.rateio?.Ricardo ?? (item.valor / 2);
+  const a = item.rateio?.Angela ?? (item.valor / 2);
 
+  // 🔥 SE ESTÁ QUITADO → NÃO AFETA MAIS SALDO
+  if (item.quitado) return;
 
-  const ricardoReceber = despesas
-    .filter(item=>
+  total += item.valor;
 
-      !item.quitado &&
-      item.pagoPor === "Ricardo"
-
-    )
-    .reduce((soma,item)=>{
-
-      return soma + item.valorRateio;
-
-    },0);
-
-
-  const angelaReceber = despesas
-    .filter(item=>
-
-      !item.quitado &&
-      item.pagoPor === "Angela"
-
-    )
-    .reduce((soma,item)=>{
-
-      return soma + item.valorRateio;
-
-    },0);
-
-
-  const saldo = ricardoReceber - angelaReceber;
-
-
-  document.getElementById("totalDespesas")
-    .textContent = formatarMoeda(total);
-
-
-  document.getElementById("ricardoReceber")
-    .textContent = formatarMoeda(ricardoReceber);
-
-
-  document.getElementById("angelaReceber")
-    .textContent = formatarMoeda(angelaReceber);
-
-
-  const saldoEl =
-    document.getElementById("saldoFinal");
-
-
-  if(saldo > 0){
-
-    saldoEl.textContent =
-      `Angela deve ${formatarMoeda(saldo)} ao Ricardo`;
-
-    saldoEl.className = "saldo-positivo";
-
+  if(item.pagoPor === "Ricardo"){
+    saldoRicardo += item.valor - r;
+    saldoAngela -= a;
   }
 
-  else if(saldo < 0){
-
-    saldoEl.textContent =
-      `Ricardo deve ${formatarMoeda(Math.abs(saldo))} à Angela`;
-
-    saldoEl.className = "saldo-negativo";
-
+  if(item.pagoPor === "Angela"){
+    saldoAngela += item.valor - a;
+    saldoRicardo -= r;
   }
 
+});
+
+  const saldoFinal = saldoRicardo;
+
+  document.getElementById("totalDespesas").textContent = formatarMoeda(total);
+  document.getElementById("ricardoReceber").textContent = formatarMoeda(Math.max(saldoRicardo,0));
+  document.getElementById("angelaReceber").textContent = formatarMoeda(Math.max(saldoAngela,0));
+
+  const el = document.getElementById("saldoFinal");
+
+  if(saldoFinal > 0){
+    el.textContent = `Angela deve ${formatarMoeda(saldoFinal)} ao Ricardo`;
+    el.className = "saldo-positivo";
+  }
+  else if(saldoFinal < 0){
+    el.textContent = `Ricardo deve ${formatarMoeda(Math.abs(saldoFinal))} à Angela`;
+    el.className = "saldo-negativo";
+  }
   else{
-
-    saldoEl.textContent = "Tudo quitado";
-
-    saldoEl.className = "saldo-positivo";
-
+    el.textContent = "Tudo quitado";
+    el.className = "saldo-positivo";
   }
-
 }
-
 
 function renderizar(){
 
@@ -657,18 +629,22 @@ function renderizar(){
   }
 
 
-  lista.innerHTML = dados.map(item => `
+ lista.innerHTML = dados.map(item => {
 
+  const r = item.rateio?.Ricardo ?? (item.valor / 2);
+  const a = item.rateio?.Angela ?? (item.valor / 2);
+
+  const deveQuem = item.pagoPor === "Ricardo" ? "Angela" : "Ricardo";
+  const valorDevido = item.pagoPor === "Ricardo" ? a : r;
+
+  return `
     <div class="card ${item.quitado ? "quitado-card" : ""}">
 
       <div class="card-topo">
 
         <div>
-
           <h3>${item.descricao}</h3>
-
           <small>${item.data}</small>
-
         </div>
 
         <span class="categoria">
@@ -676,7 +652,6 @@ function renderizar(){
         </span>
 
       </div>
-
 
       <div class="info">
 
@@ -691,70 +666,55 @@ function renderizar(){
         </p>
 
         <p>
-          <strong>${item.deveQuem} deve:</strong><br>
-          ${formatarMoeda(item.valorRateio)}
+          <strong>${deveQuem} deve:</strong><br>
+          ${formatarMoeda(valorDevido)}
         </p>
 
-        <p>
-          <strong>Rateio:</strong><br>
-          50% para cada
-        </p>
+       <p>
+  <strong>Rateio:</strong><br>
+  ${
+    item.tipoDivisao === "custom"
+      ? `Personalizado (${formatarMoeda(r)} / ${formatarMoeda(a)})`
+      : "50% para cada"
+  }
+</p>
 
       </div>
 
-
-      <div class="status ${item.quitado ? "quitado" : "pendente"}">
-
-        ${
-          item.quitado
-
-          ? `Quitado em ${item.dataQuitacao}`
-
-          : `${item.deveQuem} ainda precisa repassar ${formatarMoeda(item.valorRateio)}`
-
-        }
-
-      </div>
-
+     <div class="status ${item.quitado ? "quitado" : "pendente"}">
+  ${
+    item.quitado
+      ? `Quitado em ${item.dataQuitacao}`
+      : `${deveQuem} ainda precisa repassar ${formatarMoeda(valorDevido)}`
+  }
+</div>
 
       ${
         item.quitado
-
-        ? ""
-
-        : `
-          <button
-            class="btn-quitar"
-            onclick="quitarDespesa('${item.id}')">
-
-            Marcar como quitado
-
-          </button>
-        `
+          ? ""
+          : `
+            <button class="btn-quitar"
+              onclick="quitarDespesa('${item.id}')">
+              Marcar como quitado
+            </button>
+          `
       }
 
-
-      <button
-        class="btn-excluir"
+      <button class="btn-excluir"
         onclick="excluirDespesa('${item.id}')">
-
         Excluir
-
       </button>
 
     </div>
-
-  `).join("");
+  `;
+}).join("");
 
 }
 
 
 const q = query(
-
   collection(db,"despesas_casal"),
-
-  orderBy("data","desc")
-
+  orderBy("criadoEm","desc")
 );
 
 
